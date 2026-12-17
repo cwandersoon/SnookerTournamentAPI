@@ -1,12 +1,12 @@
-﻿using Microsoft.EntityFrameworkCore;
-using SnookerTournamentAPI.Data;
-using SnookerTournamentAPI.Models;
+﻿using SnookerTournamentAPI.Models;
 using SnookerTournamentAPI.Repositories;
 
 namespace SnookerTournamentAPI.Services
 {
     public class TournamentService : ITournamentService
     {
+        private const int MaxPlayers = 16;
+
         private readonly ITournamentRepository _tournamentRepository;
         private readonly IPlayerRepository _playerRepository;
 
@@ -42,11 +42,11 @@ namespace SnookerTournamentAPI.Services
             if (player is null)
                 return RegistrationResult.PlayerNotFound;
 
-            // TODO KRAV-04:
-            // Förhindra dubbelanmälan.
+            if (await _tournamentRepository.IsPlayerRegisteredAsync(tournamentId, playerId))
+                return RegistrationResult.AlreadyRegistered;
 
-            // TODO KRAV-05:
-            // Maximalt 16 deltagare.
+            if (await _tournamentRepository.GetRegistrationCountAsync(tournamentId) >= MaxPlayers)
+                return RegistrationResult.TournamentFull;
 
             var registration = new TournamentRegistration
             {
