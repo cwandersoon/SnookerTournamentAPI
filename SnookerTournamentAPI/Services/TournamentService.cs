@@ -6,6 +6,7 @@ namespace SnookerTournamentAPI.Services
     public class TournamentService : ITournamentService
     {
         private const int MaxPlayers = 16;
+        private const int MinPlayersForDraw = 8;
 
         private readonly ITournamentRepository _tournamentRepository;
         private readonly IPlayerRepository _playerRepository;
@@ -66,27 +67,34 @@ namespace SnookerTournamentAPI.Services
 
         public async Task<List<Match>> DrawMatchesAsync(int tournamentId)
         {
-            var players = await _tournamentRepository
-                .GetPlayersAsync(tournamentId);
+            var players = await _tournamentRepository.GetPlayersAsync(tournamentId);
 
-            // Skapa lottningen
-            // Vad händer om någon försöker lotta sju spelare?
             var matches = CreateDraw(tournamentId, players);
 
             await _tournamentRepository.AddMatchesAsync(matches);
 
-            return matches;           
+            return matches;
         }
 
-        private List<Match> CreateDraw(int tournamentId, List<Player> players)
+        private static List<Match> CreateDraw(int tournamentId, List<Player> players)
         {
-            // TODO KRAV-07:
-            // Kontrollera minst 8 deltagare och jämnt antal.
-            // Slumpa och para ihop spelarna.
-            // Varje spelare får förekomma en gång.
-            // Hantera även försök till otillåten lottning.
+            if (players.Count < MinPlayersForDraw || players.Count % 2 != 0)
+                throw new InvalidOperationException("Lottning kräver minst 8 spelare och ett jämnt antal.");
 
-            throw new NotImplementedException();
+            var shuffledPlayers = players.OrderBy(p => Random.Shared.Next()).ToList();
+            var matches = new List<Match>();
+
+            for (int i = 0; i < shuffledPlayers.Count; i += 2)
+            {
+                matches.Add(new Match
+                {
+                    TournamentId = tournamentId,
+                    Player1Id = shuffledPlayers[i].Id,
+                    Player2Id = shuffledPlayers[i + 1].Id
+                });
+            }
+
+            return matches;
         }
     }
 }
