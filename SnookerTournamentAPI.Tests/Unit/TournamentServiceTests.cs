@@ -178,5 +178,61 @@ namespace SnookerTournamentAPI.Tests.Unit
             await Assert.ThrowsAsync<InvalidOperationException>(() => _tournamentService.DrawMatchesAsync(TournamentId));
             _tournamentRepositoryMock.Verify(r => r.AddMatchesAsync(It.IsAny<List<Match>>()), Times.Never);
         }
+
+        [Fact]
+        public async Task GetPlayersAsync_PlayersRegistered_ReturnsRegisteredPlayers()
+        {
+            // Arrange
+            var players = CreatePlayers(3);
+            _tournamentRepositoryMock.Setup(r => r.GetPlayersAsync(TournamentId)).ReturnsAsync(players);
+
+            // Act
+            var result = await _tournamentService.GetPlayersAsync(TournamentId);
+
+            // Assert
+            Assert.Equal(3, result.Count);
+            Assert.Equal(players, result);
+        }
+
+        [Fact]
+        public async Task GetPlayersAsync_NoPlayersRegistered_ReturnsEmptyList()
+        {
+            // Arrange
+            _tournamentRepositoryMock.Setup(r => r.GetPlayersAsync(TournamentId)).ReturnsAsync(new List<Player>());
+
+            // Act
+            var result = await _tournamentService.GetPlayersAsync(TournamentId);
+
+            // Assert
+            Assert.Empty(result);
+        }
+
+        [Fact]
+        public async Task GetByIdAsync_TournamentExists_ReturnsTournament()
+        {
+            // Arrange
+            _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(TournamentId))
+                .ReturnsAsync(new Tournament { Id = TournamentId, Name = "Test Open" });
+
+            // Act
+            var result = await _tournamentService.GetByIdAsync(TournamentId);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal("Test Open", result.Name);
+        }
+
+        [Fact]
+        public async Task GetByIdAsync_TournamentDoesNotExist_ReturnsNull()
+        {
+            // Arrange
+            _tournamentRepositoryMock.Setup(r => r.GetByIdAsync(99)).ReturnsAsync((Tournament?)null);
+
+            // Act
+            var result = await _tournamentService.GetByIdAsync(99);
+
+            // Assert
+            Assert.Null(result);
+        }
     }
 }
