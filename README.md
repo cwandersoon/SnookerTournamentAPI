@@ -1,8 +1,8 @@
-# Snooker Tournament API
+﻿# Snooker Tournament API
 
-Startprojekt för den individuella examinationen i **Testdriven utveckling (TDD)** – Systemutvecklare .NET, Systementor AB.
+Individuell examination i **Testdriven utveckling (TDD)** – Systemutvecklare .NET, Systementor AB.
 
-Projektet är ett **ASP.NET Core Web API** för att hantera spelare, snookerturneringar och tävlingsanmälningar. En del funktionalitet är redan implementerad. Andra affärsregler är avsiktligt ofärdiga och ska utvecklas och testas utifrån den separata inlämningsuppgiften.
+Projektet är ett **ASP.NET Core Web API** för att hantera spelare, snookerturneringar och tävlingsanmälningar. Det bygger på det tillhandahållna startprojektet, där saknade affärsregler har utvecklats med testdriven utveckling (TDD) och verifierats med enhetstester och integrationstester.
 
 ## Tekniker
 
@@ -12,6 +12,7 @@ Projektet är ett **ASP.NET Core Web API** för att hantera spelare, snookerturn
 - Dependency Injection (DI)
 - Controllers, services och repositories
 - Swagger för manuell API-testning
+- xUnit, Moq, WebApplicationFactory och SQLite in-memory för tester
 
 ## Förutsättningar
 
@@ -24,7 +25,7 @@ Projektet är ett **ASP.NET Core Web API** för att hantera spelare, snookerturn
 1. Klona repositoryt:
 
    ```bash
-   git clone https://github.com/robertjohansson-sys/SnookerTournamentAPI.git
+   git clone https://github.com/cwandersoon/SnookerTournamentAPI.git
    ```
 
 2. Öppna `SnookerTournamentAPI.slnx` i Visual Studio.
@@ -60,31 +61,34 @@ Grunddata är till för manuell kontroll i Swagger. Automatiserade tester ska sk
 | GET | `/api/tournaments/{id}` | Hämta turnering med ID |
 | POST | `/api/tournaments/{id}/registrations` | Anmäl en spelare till turneringen |
 | GET | `/api/tournaments/{id}/players` | Hämta turneringens deltagare |
-| POST | `/api/tournaments/{id}/draw` | Lotta deltagare till matcher (**inte implementerad än**) |
+| POST | `/api/tournaments/{id}/draw` | Lotta deltagare till matcher |
 
 Vid anmälan tar `POST /api/tournaments/{id}/registrations` emot ett **heltal** (`playerId`) som JSON i request body, till exempel `1` – inte ett objekt som `{ "playerId": 1 }`.
 
-## Vad återstår i examinationsuppgiften?
+## Implementerade affärsregler
 
-Följ den separata **inlämningsuppgiften** för fullständig kravspecifikation, G/VG-kriterier och dokumentation.
+- **KRAV-01:** Samma e-postadress kan inte registreras två gånger (`409 Conflict`).
+- **KRAV-04:** En spelare kan inte anmälas två gånger till samma turnering (`409 Conflict`).
+- **KRAV-05:** En turnering kan ha max 16 spelare (`409 Conflict`).
+- **KRAV-07:** Lottning kräver minst 8 spelare och ett jämnt antal. Spelarna slumpas och paras ihop två och två. Otillåten lottning ger `400 Bad Request`.
 
-Startprojektet innehåller medvetet ofärdiga funktioner:
+## Köra testerna
 
-- **KRAV-01:** Förhindra registrering av spelare med samma e-postadress.
-- **KRAV-04:** Förhindra att en spelare anmäls två gånger till samma turnering.
-- **KRAV-05:** Begränsa antalet deltagare till 16 per turnering.
-- **KRAV-07:** Implementera lottning och hantering av otillåtna lottningar.
+Testerna ligger i projektet `SnookerTournamentAPI.Tests`:
 
-Studenterna ska även verifiera befintlig funktionalitet, skriva enhetstester och integrationstester samt dokumentera testresultat enligt inlämningsuppgiften.
+- `Unit/` – enhetstester av services med xUnit och Moq (repositories mockas, ingen databas behövs).
+- `Integration/` – integrationstester med `WebApplicationFactory` och `HttpClient` mot en isolerad **SQLite in-memory**-databas.
 
-## Testning
+Kör alla tester i Visual Studio via **Test → Test Explorer → Run All**, eller från terminalen:
 
-Enhetstester kan isolera serviceberoenden genom att mocka repositoryinterfaces, exempelvis med **Moq**.
+```bash
+dotnet test
+```
 
-Integrationstester ska testa API:t genom HTTP-anrop och använda en **separat, isolerad testdatabas**. De får inte använda eller ändra `SnookerMatchDb`. En möjlig lösning är `WebApplicationFactory` med SQLite InMemory eller en separat SQL Server-testdatabas. Startprojektets automatiska databasinitiering behöver hanteras korrekt i testmiljön.
+Integrationstesterna använder **inte** `SnookerMatchDb`. Applikationen startas i miljön `Testing`, där `DataInitializer` hoppas över, och databasen byts mot SQLite in-memory. Databasen nollställs före varje test så att testerna kan köras upprepade gånger med samma resultat. SQL Server behöver inte vara igång för att köra testerna.
 
-Eventuella testprojekt skapas som en del av examinationen. Följ uppgiftens instruktioner och bedömningskriterier.
+## Dokumentation
 
-## Viktigt
-
-Detta är ett **startprojekt**, inte en färdig lösning. Vissa endpoints kan returnera fel eller tillåta beteenden som strider mot kravspecifikationen. Det är avsiktligt och ska åtgärdas genom testdriven utveckling.
+- [Testplan (engelska)](docs/TestPlan.md)
+- [Acceptansbedömning](docs/Acceptansbedomning.md)
+- [Felrapport](docs/Felrapport.md)
